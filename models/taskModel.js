@@ -5,7 +5,8 @@ async function createTask(title, description, status, userId) {
     "INSERT INTO tasks (title, description, status, user_id) VALUES (?, ?, ?, ?)",
     [title, description, status, userId]
   );
-  return result.insertId;
+  const [rows] = await pool.query("SELECT * FROM tasks WHERE id=?", [result.insertId]);
+  return rows[0]; // return the created task
 }
 
 async function getTasksByUser(userId) {
@@ -18,26 +19,38 @@ async function getAllTasks() {
   return rows;
 }
 
-async function updateTask(taskId, title, description, status, userId, role) {
+async function updateTask(taskId, data, userId, role) {
+  const { title, description, status } = data;
+
+  let query, params;
   if (role === "admin") {
-    await pool.query(
-      "UPDATE tasks SET title=?, description=?, status=? WHERE id=?",
-      [title, description, status, taskId]
-    );
+    query = "UPDATE tasks SET title=?, description=?, status=? WHERE id=?";
+    params = [title, description, status, taskId];
   } else {
-    await pool.query(
-      "UPDATE tasks SET title=?, description=?, status=? WHERE id=? AND user_id=?",
-      [title, description, status, taskId, userId]
-    );
+    query = "UPDATE tasks SET title=?, description=?, status=? WHERE id=? AND user_id=?";
+    params = [title, description, status, taskId, userId];
   }
+
+  const [result] = await pool.query(query, params);
+
+  if (result.affectedRows === 0) return null; // no update happened
+
+  const [rows] = await pool.query("SELECT * FROM tasks WHERE id=?", [taskId]);
+  return rows[0];
 }
 
 async function deleteTask(taskId, userId, role) {
+  let query, params;
   if (role === "admin") {
-    await pool.query("DELETE FROM tasks WHERE id=?", [taskId]);
+    query = "DELETE FROM tasks WHERE id=?";
+    params = [taskId];
   } else {
-    await pool.query("DELETE FROM tasks WHERE id=? AND user_id=?", [taskId, userId]);
+    query = "DELETE FROM tasks WHERE id=? AND user_id=?";
+    params = [taskId, userId];
   }
+
+  const [result] = await pool.query(query, params);
+  return result.affectedRows > 0; // return true if deleted
 }
 
 module.exports = { createTask, getTasksByUser, getAllTasks, updateTask, deleteTask };

@@ -12,5 +12,23 @@ async function findUserByEmail(email) {
   const [rows] = await pool.query("SELECT * FROM users WHERE email = ?", [email]);
   return rows[0];
 }
+async function updateUserPassword(userId, hashedPassword) {
+  const [result] = await pool.query(
+    "UPDATE users SET password = ? WHERE id = ?",
+    [hashedPassword, userId]
+  );
+  return result.affectedRows;
+}
 
-module.exports = { createUser, findUserByEmail };
+
+async function findUserByUsername(username) {
+  const [rows] = await pool.query("SELECT * FROM users WHERE username = ?", [username]);
+  return rows[0];
+}
+
+module.exports = { createUser, findUserByEmail, findUserByUsername, updateUserPassword };
+
+// module.exports = { createUser, findUserByEmail, updateUserPassword };
+
+
+// module.exports = { createUser, findUserByEmail };
